@@ -1,0 +1,39 @@
+configuration:
+  defaultVolumesToFsBackup: true
+  backupStorageLocation:
+    - name: default
+      provider: aws
+      bucket: velero
+      config:
+        region: minio
+        s3ForcePathStyle: true
+        s3Url: http://minio.storage-system.svc.cluster.local:9000
+        publicUrl: http://minio.storage-system.svc.cluster.local:9000
+
+initContainers:
+  - name: velero-plugin-for-aws
+    image: velero/velero-plugin-for-aws:v1.9.0
+    volumeMounts:
+      - mountPath: /target
+        name: plugins
+
+credentials:
+  useSecret: true
+  existingSecret: velero-s3-creds
+  secretContents:
+    cloud: |
+      [default]
+      aws_access_key_id = admin
+      aws_secret_access_key = change-me-in-secrets
+
+deployNodeAgent: true
+
+# Backup configurations
+schedules:
+  daily-backup:
+    disabled: true
+    schedule: "0 1 * * *"
+    template:
+      ttl: "720h"
+      includedNamespaces:
+        - "*"
